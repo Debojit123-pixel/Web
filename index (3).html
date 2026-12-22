@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Tester</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 920px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    input {
+      flex: 1 1 420px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #334155; }
+    .box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    video, iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: none;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #cbd5e1;
+      min-height: 20px;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row">
+      <input id="urlInput" type="url" placeholder="এখানে .m3u8, .mp4 বা embed লিংক পেস্ট করুন" />
+      <button id="playBtn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        চালান
+      </button>
+      <button id="clearBtn" class="secondary" type="button">রিসেট</button>
+    </div>
+
+    <div class="box">
+      <video id="videoEl" controls playsinline></video>
+      <iframe id="frameEl" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>
+    </div>
+
+    <div id="status" class="status">তৈরি। নোট: Referer, CORS বা DRM লক থাকলে ব্রাউজার ব্লক করতে পারে।</div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const playBtn = document.getElementById('playBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const videoEl = document.getElementById('videoEl');
+    const frameEl = document.getElementById('frameEl');
+    const statusEl = document.getElementById('status');
+
+    let hlsInstance = null;
+
+    function resetPlayers() {
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load();
+      videoEl.style.display = 'none';
+
+      frameEl.src = 'about:blank';
+      frameEl.style.display = 'none';
+    }
+
+    function playStream() {
+      const rawUrl = urlInput.value.trim();
+      if (!rawUrl) {
+        statusEl.textContent = 'আগে একটি লিংক পেস্ট করুন।';
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = new URL(rawUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          throw new Error('Invalid protocol');
+        }
+      } catch {
+        statusEl.textContent = 'সঠিক http/https লিংক দিন।';
+        return;
+      }
+
+      resetPlayers
